@@ -100,6 +100,10 @@ To generate the standard Windows Setup Wizard (`RZ_Studio_Setup_v2.1.0.exe`):
 installer\build_installer.bat
 ```
 
+### 4. Push Updates to GitHub (1-Click)
+Simply double-click `push_to_git.bat`. It will stage all changes, ask for a commit message (or use default timestamp), and push directly to `origin/main`.
+
+
 ---
 
 ## 🔄 In-App Auto-Updates & GitHub Releases
