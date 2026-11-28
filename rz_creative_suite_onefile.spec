@@ -38,6 +38,7 @@ hidden_imports = [
     'requests',
     'rz_creative_suite.shared.updater',
     'rz_creative_suite.shared.offline_engines',
+    'rz_creative_suite.shared.enhance_worker',
 ]
 
 a = Analysis(

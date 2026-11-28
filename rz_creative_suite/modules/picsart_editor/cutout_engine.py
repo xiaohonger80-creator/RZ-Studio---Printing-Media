@@ -15,58 +15,25 @@ import cv2
 from PIL import Image, ImageEnhance, ImageFilter, ImageOps, ImageDraw, ImageFont
 from PyQt5.QtCore import QThread, pyqtSignal
 
-from rz_creative_suite.shared.offline_engines import OfflineChromaMagicWand, OfflinePhotoEnhancer
-
-# Graceful rembg session loading
-_REMBG_SESSION = None
-_HAS_REMBG = False
-try:
-    import rembg
-    _HAS_REMBG = True
-except Exception:
-    _HAS_REMBG = False
+from rz_creative_suite.shared.offline_engines import (
+    RembgCutoutEngine,
+    OfflineChromaMagicWand,
+    OfflinePhotoEnhancer,
+    PrepressQualityInspector
+)
 
 
 class CutoutEngine:
     """Non-destructive image processing, filter transformations, and background cutouts."""
 
     @staticmethod
-    def remove_background_ai(pil_img: Image.Image, model_name: str = "u2netp") -> Image.Image:
+    def remove_background_ai(pil_img: Image.Image, model_name: str = "birefnet-general") -> Image.Image:
         """
         AI Portrait & Object background cutout.
-        Uses rembg if installed; otherwise uses GrabCut edge-preserved segmentation.
+        Uses cached rembg ONNX session (birefnet-general / u2netp) with alpha matting;
+        gracefully falls back to multi-iteration OpenCV GrabCut if offline/model unavailable.
         """
-        global _REMBG_SESSION, _HAS_REMBG
-        if _HAS_REMBG:
-            try:
-                if _REMBG_SESSION is None:
-                    _REMBG_SESSION = rembg.new_session(model_name)
-                return rembg.remove(pil_img, session=_REMBG_SESSION)
-            except Exception:
-                pass
-
-        # Robust Fallback: Multi-Scale GrabCut Segmentation with Guided Filter edge softening
-        rgba = pil_img.convert("RGBA")
-        bgr = cv2.cvtColor(np.array(rgba), cv2.COLOR_RGBA2BGR)
-        h, w = bgr.shape[:2]
-
-        mask = np.zeros((h, w), np.uint8)
-        bgd_model = np.zeros((1, 65), np.float64)
-        fgd_model = np.zeros((1, 65), np.float64)
-
-        # Subject rect (assuming centered subject)
-        rect = (int(w * 0.08), int(h * 0.06), int(w * 0.84), int(h * 0.88))
-        try:
-            cv2.grabCut(bgr, mask, rect, bgd_model, fgd_model, 3, cv2.GC_INIT_WITH_RECT)
-            bin_mask = np.where((mask == 2) | (mask == 0), 0, 255).astype(np.uint8)
-            bin_mask = cv2.GaussianBlur(bin_mask, (7, 7), 0)
-        except Exception:
-            bin_mask = np.full((h, w), 255, dtype=np.uint8)
-
-        # Apply alpha mask
-        arr = np.array(rgba)
-        arr[:, :, 3] = bin_mask
-        return Image.fromarray(arr)
+        return RembgCutoutEngine.remove_background(pil_img, model_name=model_name, alpha_matting=True)
 
     @staticmethod
     def remove_background_chroma(pil_img: Image.Image, target_color: Tuple[int, int, int] = (45, 95, 175), tolerance: int = 40) -> Image.Image:

@@ -24,6 +24,7 @@ from PyQt5.QtWidgets import (
 from rz_creative_suite.shared.i18n import tr, i18n
 from rz_creative_suite.shared.widgets import CheckerboardCanvas, ToastOverlay
 from rz_creative_suite.shared.asset_init import get_assets_root
+from rz_creative_suite.shared.enhance_worker import PhotoMagicWorker
 from rz_creative_suite.modules.picsart_editor.cutout_engine import (
     CutoutEngine, CutoutWorker
 )
@@ -471,10 +472,11 @@ class PicsArtEditorWidget(QWidget):
         if not self.base_image:
             return
         ToastOverlay(self, "AI is segmenting foreground subject...")
-        worker = CutoutWorker(self.base_image)
-        worker.finished.connect(self._on_cutout_finished)
-        worker.failed.connect(lambda err: ToastOverlay(self, f"Cutout failed: {err}", is_success=False))
-        worker.start()
+        self.cutout_worker = PhotoMagicWorker(self.base_image, "cutout_ai", {"model_name": "birefnet-general", "alpha_matting": True}, parent=self)
+        self.cutout_worker.progress.connect(lambda p, msg: ToastOverlay(self, f"[{p}%] {msg}"))
+        self.cutout_worker.finished.connect(self._on_cutout_finished)
+        self.cutout_worker.error.connect(lambda err: ToastOverlay(self, f"Cutout failed: {err}", is_success=False))
+        self.cutout_worker.start()
 
     def _on_cutout_finished(self, cutout: Image.Image):
         self._push_undo(cutout)
@@ -485,14 +487,24 @@ class PicsArtEditorWidget(QWidget):
     def _run_chroma_cutout(self):
         if not self.base_image:
             return
-        cutout = CutoutEngine.remove_background_chroma(self.base_image)
-        self._on_cutout_finished(cutout)
+        ToastOverlay(self, "Extracting subject via offline chroma-key...")
+        self.chroma_worker = PhotoMagicWorker(self.base_image, "cutout_chroma", {"target_color": (45, 95, 175), "tolerance": 40, "softness": 15}, parent=self)
+        self.chroma_worker.progress.connect(lambda p, msg: ToastOverlay(self, f"[{p}%] {msg}"))
+        self.chroma_worker.finished.connect(self._on_cutout_finished)
+        self.chroma_worker.error.connect(lambda err: ToastOverlay(self, f"Chroma error: {err}", is_success=False))
+        self.chroma_worker.start()
 
     def _run_upscale(self):
         if not self.base_image:
             return
         ToastOverlay(self, "Upscaling 2x via offline Lanczos4 + Denoise + CLAHE...")
-        upscaled = CutoutEngine.upscale_photo(self.base_image, scale=2.0)
+        self.upscale_worker = PhotoMagicWorker(self.base_image, "upscale_hd", {"scale": 2.0, "denoise": 10, "unsharp": 1.4}, parent=self)
+        self.upscale_worker.progress.connect(lambda p, msg: ToastOverlay(self, f"[{p}%] {msg}"))
+        self.upscale_worker.finished.connect(self._on_upscale_finished)
+        self.upscale_worker.error.connect(lambda err: ToastOverlay(self, f"Upscale error: {err}", is_success=False))
+        self.upscale_worker.start()
+
+    def _on_upscale_finished(self, upscaled: Image.Image):
         self._push_undo(upscaled)
         self.base_image = upscaled
         self._apply_all()

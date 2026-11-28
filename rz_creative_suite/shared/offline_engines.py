@@ -1,16 +1,130 @@
 """
-Shared 100% Offline Computational Engines:
+RZ Creative & Media Studio — 100% Offline Computational Engines:
+- Rembg ONNX Session Cache (birefnet-general / u2netp) with alpha matting + OpenCV GrabCut Fallback
+- OpenCV DnnSuperResImpl (FSRCNN_x2) + LAB CLAHE + Unsharp Mask HD Upscaler with Lanczos-4 fallback
 - Chroma-Key & Magic Wand Color Range Segmenter (OpenCV)
-- Offline Photo Super-Resolution, Denoising & Passport Sharpening (Lanczos4 + CLAHE + Unsharp)
 - Auto Levels & Gray-World White Balance Corrector
-- Prepress DPI & Color Quality Evaluator
+- Prepress DPI & CMYK Quality Inspector
 """
 
+import os
+import sys
 import math
+from pathlib import Path
 from typing import Tuple, Optional, Dict, Any
 import numpy as np
 import cv2
-from PIL import Image, ImageOps, ImageEnhance
+from PIL import Image, ImageOps, ImageEnhance, ImageFilter
+
+# Configure U2NET_HOME to point directly to local assets/models
+MODELS_DIR = Path(__file__).resolve().parent.parent / "assets" / "models"
+MODELS_DIR.mkdir(parents=True, exist_ok=True)
+os.environ["U2NET_HOME"] = str(MODELS_DIR)
+
+# Global Rembg Session Cache
+_REMBG_SESSIONS: Dict[str, Any] = {}
+_HAS_REMBG: Optional[bool] = None
+
+
+def check_rembg_available() -> bool:
+    """Check if rembg and onnxruntime are importable."""
+    global _HAS_REMBG
+    if _HAS_REMBG is None:
+        try:
+            import rembg
+            _HAS_REMBG = True
+        except Exception:
+            _HAS_REMBG = False
+    return _HAS_REMBG
+
+
+class RembgCutoutEngine:
+    """
+    100% Offline AI Background Removal Engine:
+    - Cached ONNX session (birefnet-general / u2netp) with alpha matting.
+    - Automatic offline fallback to Multi-Scale OpenCV GrabCut if ONNX model is unavailable.
+    """
+
+    @classmethod
+    def get_session(cls, model_name: str = "birefnet-general"):
+        """Get or initialize cached ONNX session for specified model."""
+        if not check_rembg_available():
+            return None
+        import rembg
+        if model_name not in _REMBG_SESSIONS:
+            try:
+                _REMBG_SESSIONS[model_name] = rembg.new_session(model_name)
+            except Exception:
+                try:
+                    # Fallback to lighter u2netp if heavy model not found
+                    if model_name != "u2netp":
+                        _REMBG_SESSIONS["u2netp"] = rembg.new_session("u2netp")
+                        return _REMBG_SESSIONS["u2netp"]
+                except Exception:
+                    return None
+        return _REMBG_SESSIONS.get(model_name)
+
+    @classmethod
+    def remove_background(
+        cls,
+        pil_img: Image.Image,
+        model_name: str = "birefnet-general",
+        alpha_matting: bool = True,
+    ) -> Image.Image:
+        """
+        Primary AI Cutout method with alpha matting and graceful GrabCut fallback.
+        """
+        if check_rembg_available():
+            session = cls.get_session(model_name)
+            if session is not None:
+                try:
+                    import rembg
+                    return rembg.remove(
+                        pil_img,
+                        session=session,
+                        alpha_matting=alpha_matting,
+                        alpha_matting_foreground_threshold=240,
+                        alpha_matting_background_threshold=10,
+                        alpha_matting_erode_size=10,
+                    )
+                except Exception:
+                    pass
+
+        # 100% Offline Fallback: OpenCV GrabCut with Morphological Edge Refinement
+        return cls.grabcut_background_removal(pil_img)
+
+    @staticmethod
+    def grabcut_background_removal(pil_img: Image.Image) -> Image.Image:
+        """
+        Local OpenCV GrabCut foreground extraction for zero-dependency offline environments.
+        """
+        rgba = pil_img.convert("RGBA")
+        bgr = cv2.cvtColor(np.array(rgba), cv2.COLOR_RGBA2BGR)
+        h, w = bgr.shape[:2]
+
+        mask = np.zeros((h, w), np.uint8)
+        bgd_model = np.zeros((1, 65), np.float64)
+        fgd_model = np.zeros((1, 65), np.float64)
+
+        # Centered bounding rectangle (assumes subject is centered within 8% margins)
+        margin_x = max(10, int(w * 0.08))
+        margin_y = max(10, int(h * 0.06))
+        rect = (margin_x, margin_y, w - 2 * margin_x, h - 2 * margin_y)
+
+        try:
+            cv2.grabCut(bgr, mask, rect, bgd_model, fgd_model, 5, cv2.GC_INIT_WITH_RECT)
+            # 0=BGD, 1=FGD, 2=PR_BGD, 3=PR_FGD
+            bin_mask = np.where((mask == cv2.GC_BGD) | (mask == cv2.GC_PR_BGD), 0, 255).astype(np.uint8)
+            # Morphological smoothing to avoid jagged edges
+            kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+            bin_mask = cv2.morphologyEx(bin_mask, cv2.MORPH_CLOSE, kernel)
+            bin_mask = cv2.GaussianBlur(bin_mask, (7, 7), 0)
+        except Exception:
+            bin_mask = np.full((h, w), 255, dtype=np.uint8)
+
+        arr = np.array(rgba)
+        arr[:, :, 3] = bin_mask
+        return Image.fromarray(arr)
 
 
 class OfflineChromaMagicWand:
@@ -38,12 +152,10 @@ class OfflineChromaMagicWand:
             (rgb[:, :, 2] - tb) ** 2
         )
 
-        # Smooth alpha feathering
         low_t = max(0.0, float(tolerance - softness))
         high_t = float(tolerance + softness)
 
         alpha = np.clip((dist - low_t) / max(1.0, high_t - low_t), 0.0, 1.0)
-        # Apply morphological anti-aliasing
         alpha_u8 = (alpha * 255).astype(np.uint8)
         alpha_u8 = cv2.GaussianBlur(alpha_u8, (5, 5), 0)
 
@@ -76,10 +188,16 @@ class OfflineChromaMagicWand:
 
 
 class OfflinePhotoEnhancer:
-    """100% Offline image super-resolution, denoiser, and crisp passport sharpening."""
+    """
+    100% Offline image super-resolution, denoiser, and crisp passport sharpening:
+    - OpenCV DnnSuperResImpl (FSRCNN_x2) if model available
+    - Lanczos-4 subpixel interpolation + Bilateral/NLMeans edge denoising
+    - LAB CLAHE local contrast + Unsharp Mask HD sharpening
+    """
 
-    @staticmethod
+    @classmethod
     def upscale_and_sharpen(
+        cls,
         pil_img: Image.Image,
         scale: float = 2.0,
         denoise_strength: int = 10,
@@ -87,19 +205,36 @@ class OfflinePhotoEnhancer:
     ) -> Image.Image:
         """
         High-fidelity offline upscaling for blurry Telegram/Messenger photos.
-        Combines Lanczos-4 subpixel interpolation, Bilateral/FastNlMeans edge-preserving
-        denoising, CLAHE local contrast, and Unsharp Masking.
         """
         w, h = pil_img.size
         nw, nh = int(w * scale), int(h * scale)
 
-        # 1. High-order Lanczos4 interpolation
-        upscaled = pil_img.resize((nw, nh), Image.Resampling.LANCZOS)
-        bgr = cv2.cvtColor(np.array(upscaled.convert("RGB")), cv2.COLOR_RGB2BGR)
+        bgr = cv2.cvtColor(np.array(pil_img.convert("RGB")), cv2.COLOR_RGB2BGR)
+
+        # 1. Attempt OpenCV DnnSuperRes (FSRCNN_x2.pb) if available
+        dnn_done = False
+        fsrcnn_path = MODELS_DIR / "FSRCNN_x2.pb"
+        if hasattr(cv2, "dnn_superres") and fsrcnn_path.exists() and int(scale) == 2:
+            try:
+                sr = cv2.dnn_superres.DnnSuperResImpl_create()
+                sr.readModel(str(fsrcnn_path))
+                sr.setModel("fsrcnn", 2)
+                bgr = sr.upsample(bgr)
+                dnn_done = True
+            except Exception:
+                dnn_done = False
+
+        if not dnn_done:
+            # High-order Lanczos4 subpixel interpolation
+            upscaled = pil_img.resize((nw, nh), Image.Resampling.LANCZOS)
+            bgr = cv2.cvtColor(np.array(upscaled.convert("RGB")), cv2.COLOR_RGB2BGR)
 
         # 2. Edge-preserving Denoising
         if denoise_strength > 0:
-            bgr = cv2.fastNlMeansDenoisingColored(bgr, None, denoise_strength, denoise_strength, 7, 21)
+            try:
+                bgr = cv2.fastNlMeansDenoisingColored(bgr, None, denoise_strength, denoise_strength, 7, 21)
+            except Exception:
+                bgr = cv2.bilateralFilter(bgr, 9, 75, 75)
 
         # 3. CLAHE Local Contrast Enhancement on Luminance
         lab = cv2.cvtColor(bgr, cv2.COLOR_BGR2LAB)
@@ -133,7 +268,6 @@ class PrepressQualityInspector:
         Corrects yellowish indoor lighting common in client phone photos.
         """
         bgr = cv2.cvtColor(np.array(pil_img.convert("RGB")), cv2.COLOR_RGB2BGR).astype(np.float32)
-        # Gray world average
         avg_b = np.mean(bgr[:, :, 0])
         avg_g = np.mean(bgr[:, :, 1])
         avg_r = np.mean(bgr[:, :, 2])
@@ -145,7 +279,6 @@ class PrepressQualityInspector:
             bgr[:, :, 2] = np.clip(bgr[:, :, 2] * (avg_gray / avg_r), 0, 255)
 
         out_rgb = cv2.cvtColor(bgr.astype(np.uint8), cv2.COLOR_BGR2RGB)
-        # Auto contrast/levels
         corrected = ImageOps.autocontrast(Image.fromarray(out_rgb), cutoff=1)
         if pil_img.mode == "RGBA":
             res = corrected.convert("RGBA")
