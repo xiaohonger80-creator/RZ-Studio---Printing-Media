@@ -28,6 +28,12 @@ from rz_creative_suite.shared.enhance_worker import PhotoMagicWorker
 from rz_creative_suite.modules.picsart_editor.cutout_engine import (
     CutoutEngine, CutoutWorker
 )
+from rz_creative_suite.modules.picsart_editor.fx_engine import (
+    FXEngine, FX_CATALOG, SquareFitEngine, ShapeGenerator
+)
+from PyQt5.QtGui import QIcon
+from PyQt5.QtCore import QSize
+from PyQt5.QtWidgets import QGridLayout
 
 
 class TextOrStickerLayer:
@@ -100,6 +106,13 @@ class PicsArtEditorWidget(QWidget):
         self.current_solid_bg: Tuple[int, int, int] = (255, 255, 255)
         self.custom_bg_image: Optional[Image.Image] = None
 
+        # PicsArt-style FX / Fit / Shapes state
+        self.active_fx: str = "fx_none"
+        self.fx_intensity: float = 1.0
+        self.fit_color: Tuple[int, int, int] = (255, 255, 255)
+        self.shape_fill: Tuple[int, int, int] = (255, 255, 255)
+        self.shape_outline: Tuple[int, int, int] = (15, 23, 42)
+
         self._build_ui()
         i18n.language_changed.connect(self._retranslate_ui)
 
@@ -122,11 +135,17 @@ class PicsArtEditorWidget(QWidget):
         self.btn_rail_adjust = self._create_rail_btn("🎚️", tr("tool_adjust"), 2)
         self.btn_rail_text = self._create_rail_btn("🔤", tr("tool_text_stickers"), 3)
         self.btn_rail_crop = self._create_rail_btn("📐", tr("tool_crop"), 4)
+        self.btn_rail_fx = self._create_rail_btn("🌀", tr("tool_fx"), 5)
+        self.btn_rail_fit = self._create_rail_btn("🔲", tr("tool_fit"), 6)
+        self.btn_rail_shapes = self._create_rail_btn("💬", tr("tool_shapes"), 7)
 
         rail_layout.addWidget(self.btn_rail_cutout)
         rail_layout.addWidget(self.btn_rail_filters)
+        rail_layout.addWidget(self.btn_rail_fx)
         rail_layout.addWidget(self.btn_rail_adjust)
         rail_layout.addWidget(self.btn_rail_text)
+        rail_layout.addWidget(self.btn_rail_shapes)
+        rail_layout.addWidget(self.btn_rail_fit)
         rail_layout.addWidget(self.btn_rail_crop)
         rail_layout.addStretch()
 
@@ -200,12 +219,18 @@ class PicsArtEditorWidget(QWidget):
         self.page_adjust = self._build_adjust_page()
         self.page_text = self._build_text_page()
         self.page_crop = self._build_crop_page()
+        self.page_fx = self._build_fx_page()
+        self.page_fit = self._build_fit_page()
+        self.page_shapes = self._build_shapes_page()
 
         self.inspector_stack.addWidget(self.page_cutout)
         self.inspector_stack.addWidget(self.page_filters)
         self.inspector_stack.addWidget(self.page_adjust)
         self.inspector_stack.addWidget(self.page_text)
         self.inspector_stack.addWidget(self.page_crop)
+        self.inspector_stack.addWidget(self.page_fx)
+        self.inspector_stack.addWidget(self.page_fit)
+        self.inspector_stack.addWidget(self.page_shapes)
 
         ins_layout.addWidget(self.inspector_stack)
         main_layout.addWidget(inspector_frame)
@@ -447,6 +472,222 @@ class PicsArtEditorWidget(QWidget):
         layout.addStretch()
         return w
 
+    # ------------------------------------------------------------------
+    # PicsArt-style pages: FX gallery, Square Fit, Shapes & Callouts
+    # ------------------------------------------------------------------
+    def _page_title(self, layout: QVBoxLayout, key: str) -> QLabel:
+        lbl = QLabel(tr(key))
+        lbl.setStyleSheet("font-weight: bold; font-size: 14px; color: #38BDF8;")
+        layout.addWidget(lbl)
+        return lbl
+
+    def _build_fx_page(self) -> QWidget:
+        w = QWidget()
+        layout = QVBoxLayout(w)
+        layout.setSpacing(8)
+        self.lbl_fx_title = self._page_title(layout, "tool_fx")
+
+        self.lbl_fx_intensity = QLabel(tr("fx_intensity"))
+        layout.addWidget(self.lbl_fx_intensity)
+        self.slider_fx_intensity = QSlider(Qt.Horizontal)
+        self.slider_fx_intensity.setRange(0, 100)
+        self.slider_fx_intensity.setValue(100)
+        self.slider_fx_intensity.setTracking(False)  # render on release = smooth on low-spec PCs
+        self.slider_fx_intensity.valueChanged.connect(self._on_fx_intensity_changed)
+        layout.addWidget(self.slider_fx_intensity)
+
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        grid_host = QWidget()
+        grid = QGridLayout(grid_host)
+        grid.setSpacing(6)
+
+        self.fx_btn_group = QButtonGroup(self)
+        self.fx_buttons: Dict[str, QPushButton] = {}
+        for idx, (fx_id, name_en, name_km) in enumerate(FX_CATALOG):
+            btn = QPushButton(name_km if i18n.current_language == "km" else name_en)
+            btn.setCheckable(True)
+            btn.setChecked(idx == 0)
+            btn.setIconSize(QSize(112, 84))
+            btn.setFixedSize(132, 118)
+            btn.setStyleSheet("""
+                QPushButton {
+                    background: #0F172A; color: #E2E8F0; border: 1px solid #334155;
+                    border-radius: 8px; font-size: 10px; padding: 2px;
+                }
+                QPushButton:hover { border-color: #64748B; }
+                QPushButton:checked { border: 2px solid #F472B6; color: #F472B6; }
+            """)
+            self.fx_btn_group.addButton(btn, idx)
+            btn.clicked.connect(lambda _, fid=fx_id: self._select_fx(fid))
+            grid.addWidget(btn, idx // 2, idx % 2)
+            self.fx_buttons[fx_id] = btn
+
+        scroll.setWidget(grid_host)
+        layout.addWidget(scroll, stretch=1)
+
+        self.btn_bake_fx = QPushButton(tr("btn_bake_fx"))
+        self.btn_bake_fx.setProperty("class", "secondary_btn")
+        self.btn_bake_fx.clicked.connect(self._bake_fx)
+        layout.addWidget(self.btn_bake_fx)
+        return w
+
+    def _build_fit_page(self) -> QWidget:
+        w = QWidget()
+        layout = QVBoxLayout(w)
+        layout.setSpacing(10)
+        self.lbl_fit_title = self._page_title(layout, "tool_fit")
+
+        self.combo_fit_ratio = QComboBox()
+        for name, rx, ry in SquareFitEngine.RATIOS:
+            self.combo_fit_ratio.addItem(name, (rx, ry))
+        layout.addWidget(self.combo_fit_ratio)
+
+        self.combo_fit_mode = QComboBox()
+        self.combo_fit_mode.addItem(tr("fit_mode_blur"), "blur")
+        self.combo_fit_mode.addItem(tr("fit_mode_solid"), "solid")
+        self.combo_fit_mode.addItem(tr("fit_mode_gradient"), "gradient")
+        layout.addWidget(self.combo_fit_mode)
+
+        self.btn_fit_color = QPushButton(tr("btn_fill_color"))
+        self.btn_fit_color.clicked.connect(self._pick_fit_color)
+        layout.addWidget(self.btn_fit_color)
+
+        self.lbl_fit_padding = QLabel(tr("fit_padding") + ": 4%")
+        layout.addWidget(self.lbl_fit_padding)
+        self.slider_fit_padding = QSlider(Qt.Horizontal)
+        self.slider_fit_padding.setRange(0, 20)
+        self.slider_fit_padding.setValue(4)
+        self.slider_fit_padding.valueChanged.connect(lambda v: self.lbl_fit_padding.setText(f"{tr('fit_padding')}: {v}%"))
+        layout.addWidget(self.slider_fit_padding)
+
+        self.btn_apply_fit = QPushButton(tr("btn_apply_fit"))
+        self.btn_apply_fit.setProperty("class", "primary_btn")
+        self.btn_apply_fit.clicked.connect(self._apply_square_fit)
+        layout.addWidget(self.btn_apply_fit)
+        layout.addStretch()
+        return w
+
+    def _build_shapes_page(self) -> QWidget:
+        w = QWidget()
+        layout = QVBoxLayout(w)
+        layout.setSpacing(8)
+        self.lbl_shapes_title = self._page_title(layout, "tool_shapes")
+
+        color_row = QHBoxLayout()
+        self.btn_shape_fill = QPushButton(tr("btn_fill_color"))
+        self.btn_shape_fill.clicked.connect(lambda: self._pick_shape_color(True))
+        self.btn_shape_outline = QPushButton(tr("btn_outline_color"))
+        self.btn_shape_outline.clicked.connect(lambda: self._pick_shape_color(False))
+        color_row.addWidget(self.btn_shape_fill)
+        color_row.addWidget(self.btn_shape_outline)
+        layout.addLayout(color_row)
+
+        grid = QGridLayout()
+        grid.setSpacing(6)
+        self.shape_buttons: List[QPushButton] = []
+        for idx, (shape_id, name_en, name_km) in enumerate(ShapeGenerator.SHAPES):
+            btn = QPushButton(name_km if i18n.current_language == "km" else name_en)
+            btn.setIconSize(QSize(56, 56))
+            btn.setMinimumHeight(64)
+            btn.setStyleSheet("QPushButton { background: #0F172A; color: #E2E8F0; border: 1px solid #334155; border-radius: 8px; font-size: 10px; } QPushButton:hover { border-color: #38BDF8; }")
+            btn.clicked.connect(lambda _, sid=shape_id: self._add_shape_layer(sid))
+            grid.addWidget(btn, idx // 2, idx % 2)
+            self.shape_buttons.append(btn)
+        layout.addLayout(grid)
+        self._refresh_shape_icons()
+
+        hint = QLabel(tr("shapes_hint"))
+        hint.setWordWrap(True)
+        hint.setStyleSheet("color: #94A3B8; font-size: 11px;")
+        layout.addWidget(hint)
+        self.lbl_shapes_hint = hint
+        layout.addStretch()
+        return w
+
+    def _refresh_shape_icons(self):
+        for btn, (shape_id, _, _) in zip(self.shape_buttons, ShapeGenerator.SHAPES):
+            icon_img = ShapeGenerator.render(shape_id, 112, self.shape_fill + (255,), self.shape_outline + (255,), 6)
+            btn.setIcon(QIcon(self._pil_to_qpixmap(icon_img)))
+
+    def _refresh_fx_thumbnails(self):
+        """Render small live previews of each FX from the current photo (fast on low-spec PCs)."""
+        if not self.base_image:
+            return
+        thumb = self.base_image.copy()
+        thumb.thumbnail((112, 84), Image.Resampling.LANCZOS)
+        for fx_id, btn in self.fx_buttons.items():
+            try:
+                prev = FXEngine.apply(thumb, fx_id, 1.0)
+                btn.setIcon(QIcon(self._pil_to_qpixmap(prev)))
+            except Exception:
+                pass
+
+    def _select_fx(self, fx_id: str):
+        self.active_fx = fx_id
+        self._apply_all()
+
+    def _on_fx_intensity_changed(self, v: int):
+        self.fx_intensity = v / 100.0
+        self._apply_all()
+
+    def _bake_fx(self):
+        """Permanently apply current FX so another FX can be stacked on top."""
+        if not self.base_image or self.active_fx == "fx_none":
+            return
+        baked = FXEngine.apply(self.base_image, self.active_fx, self.fx_intensity)
+        self._push_undo(baked)
+        self.base_image = baked
+        self.active_fx = "fx_none"
+        self.fx_buttons["fx_none"].setChecked(True)
+        self._apply_all()
+        self._refresh_fx_thumbnails()
+        ToastOverlay(self, tr("fx_baked_msg"))
+
+    def _pick_fit_color(self):
+        col = QColorDialog.getColor(QColor(*self.fit_color), self, tr("btn_fill_color"))
+        if col.isValid():
+            self.fit_color = (col.red(), col.green(), col.blue())
+            self.btn_fit_color.setStyleSheet(f"background-color: {col.name()}; color: {'#000' if col.lightness() > 128 else '#FFF'};")
+
+    def _apply_square_fit(self):
+        if not self.base_image:
+            return
+        rx, ry = self.combo_fit_ratio.currentData()
+        fitted = SquareFitEngine.fit(
+            self.base_image, rx, ry,
+            mode=self.combo_fit_mode.currentData(),
+            color=self.fit_color,
+            padding=self.slider_fit_padding.value() / 100.0,
+        )
+        self._push_undo(fitted)
+        self.base_image = fitted
+        self.original_image = fitted.copy()
+        self.canvas.original_pixmap = self._pil_to_qpixmap(self.original_image)
+        self._apply_all()
+        self.canvas.fit_to_view()
+        ToastOverlay(self, f"{tr('tool_fit')}: {rx}:{ry} ✓")
+
+    def _pick_shape_color(self, is_fill: bool):
+        current = self.shape_fill if is_fill else self.shape_outline
+        col = QColorDialog.getColor(QColor(*current), self)
+        if col.isValid():
+            if is_fill:
+                self.shape_fill = (col.red(), col.green(), col.blue())
+            else:
+                self.shape_outline = (col.red(), col.green(), col.blue())
+            self._refresh_shape_icons()
+
+    def _add_shape_layer(self, shape_id: str):
+        size = 320
+        if self.base_image:
+            size = max(120, min(self.base_image.size) // 3)
+        img = ShapeGenerator.render(shape_id, size, self.shape_fill + (255,), self.shape_outline + (255,), max(3, size // 40))
+        layer = TextOrStickerLayer(is_text=False, content=shape_id, pos=QPoint(60, 60), pixmap=self._pil_to_qpixmap(img))
+        self.canvas.layers.append(layer)
+        self.canvas.update()
+        ToastOverlay(self, f"{tr('tool_shapes')}: {shape_id}")
+
     def set_source_image(self, img: Image.Image):
         """Cross-module handoff method to accept image from Module 1."""
         self.original_image = img.copy()
@@ -460,6 +701,7 @@ class PicsArtEditorWidget(QWidget):
         self.btn_chroma_cutout.setEnabled(True)
         self.btn_upscale.setEnabled(True)
         self.btn_hold_compare.setEnabled(True)
+        self._refresh_fx_thumbnails()
 
     def _open_image(self):
         path, _ = QFileDialog.getOpenFileName(self, "Open Photo", "", "Image Files (*.jpg *.jpeg *.png *.webp)")
@@ -546,6 +788,9 @@ class PicsArtEditorWidget(QWidget):
             self.active_filter_preset,
             self.filter_intensity,
         )
+
+        # 2b. Apply PicsArt-style creative FX (non-destructive)
+        filtered = FXEngine.apply(filtered, self.active_fx, self.fx_intensity)
 
         # 3. Apply Background Replacement
         final_img = CutoutEngine.replace_background(
@@ -659,22 +904,40 @@ class PicsArtEditorWidget(QWidget):
             # Flatten text and sticker layers onto final image
             final = self.rendered_image.convert("RGBA").copy()
             draw = ImageDraw.Draw(final)
+            font_path = get_assets_root() / "fonts" / "KantumruyPro-Bold.ttf"
             for layer in self.canvas.layers:
                 if layer.is_text:
-                    draw.text((layer.pos.x(), layer.pos.y()), layer.content, fill=(layer.color.red(), layer.color.green(), layer.color.blue(), 255))
+                    try:
+                        font = ImageFont.truetype(str(font_path), layer.size)
+                    except Exception:
+                        font = ImageFont.load_default()
+                    x, y = layer.pos.x(), layer.pos.y()
+                    try:
+                        draw.text((x + 2, y + 2), layer.content, font=font, fill=(0, 0, 0, 180), anchor="ls")
+                        draw.text((x, y), layer.content, font=font, fill=(layer.color.red(), layer.color.green(), layer.color.blue(), 255), anchor="ls")
+                    except Exception:
+                        draw.text((x, y), layer.content, font=font, fill=(layer.color.red(), layer.color.green(), layer.color.blue(), 255))
                 elif layer.pixmap:
-                    # Paste sticker
-                    stk_img = Image.fromqpixmap(layer.pixmap)
-                    final.alpha_composite(stk_img, (layer.pos.x(), layer.pos.y()))
+                    # Paste sticker / shape (safe Qt->PIL conversion; PIL.ImageQt crashes with PyQt5)
+                    stk_img = self._qpixmap_to_pil(layer.pixmap)
+                    final.alpha_composite(stk_img, (max(0, layer.pos.x()), max(0, layer.pos.y())))
 
             final.save(path, dpi=(300, 300))
             ToastOverlay(self, f"Saved 300 DPI Photo to: {Path(path).name}")
 
+    def _qpixmap_to_pil(self, pix: QPixmap) -> Image.Image:
+        qimg = pix.toImage().convertToFormat(QImage.Format_RGBA8888)
+        w, h = qimg.width(), qimg.height()
+        ptr = qimg.constBits()
+        ptr.setsize(qimg.byteCount())
+        stride = qimg.bytesPerLine()
+        return Image.frombuffer("RGBA", (w, h), bytes(ptr), "raw", "RGBA", stride, 1).copy()
+
     def _pil_to_qpixmap(self, pil_img: Image.Image) -> QPixmap:
         img_rgba = pil_img.convert("RGBA")
         data = img_rgba.tobytes("raw", "RGBA")
-        qimg = QImage(data, img_rgba.width, img_rgba.height, QImage.Format_RGBA8888)
-        return QPixmap.fromImage(qimg)
+        qimg = QImage(data, img_rgba.width, img_rgba.height, img_rgba.width * 4, QImage.Format_RGBA8888)
+        return QPixmap.fromImage(qimg.copy())
 
     def _retranslate_ui(self, lang: str):
         self.btn_open.setText(tr("open_image"))
@@ -682,4 +945,27 @@ class PicsArtEditorWidget(QWidget):
         self.btn_hold_compare.setText(tr("btn_hold_compare"))
         self.btn_auto_cutout.setText(tr("btn_ai_remove_bg"))
         self.btn_add_text_action.setText(tr("btn_add_text"))
+        # PicsArt-style tools
+        is_km = lang == "km"
+        for fx_id, name_en, name_km in FX_CATALOG:
+            self.fx_buttons[fx_id].setText(name_km if is_km else name_en)
+        for btn, (_, name_en, name_km) in zip(self.shape_buttons, ShapeGenerator.SHAPES):
+            btn.setText(name_km if is_km else name_en)
+        self.lbl_fx_title.setText(tr("tool_fx"))
+        self.lbl_fx_intensity.setText(tr("fx_intensity"))
+        self.btn_bake_fx.setText(tr("btn_bake_fx"))
+        self.lbl_fit_title.setText(tr("tool_fit"))
+        self.btn_apply_fit.setText(tr("btn_apply_fit"))
+        self.btn_fit_color.setText(tr("btn_fill_color"))
+        self.combo_fit_mode.setItemText(0, tr("fit_mode_blur"))
+        self.combo_fit_mode.setItemText(1, tr("fit_mode_solid"))
+        self.combo_fit_mode.setItemText(2, tr("fit_mode_gradient"))
+        self.lbl_fit_padding.setText(f"{tr('fit_padding')}: {self.slider_fit_padding.value()}%")
+        self.lbl_shapes_title.setText(tr("tool_shapes"))
+        self.lbl_shapes_hint.setText(tr("shapes_hint"))
+        self.btn_shape_fill.setText(tr("btn_fill_color"))
+        self.btn_shape_outline.setText(tr("btn_outline_color"))
+        self.btn_rail_fx.setText(f"🌀\n{tr('tool_fx')}")
+        self.btn_rail_fit.setText(f"🔲\n{tr('tool_fit')}")
+        self.btn_rail_shapes.setText(f"💬\n{tr('tool_shapes')}")
         self.canvas.update()

@@ -636,6 +636,25 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "km": "🖨️ បញ្ជូនទៅរៀបពុម្ព A4/A3 →",
     },
 
+    # === PicsArt-style FX / Fit / Shapes ===
+    "tool_fx": {"en": "FX", "km": "ឥទ្ធិពល"},
+    "tool_fit": {"en": "Fit", "km": "សមរូប"},
+    "tool_shapes": {"en": "Shapes", "km": "រាង"},
+    "fx_intensity": {"en": "FX Strength", "km": "កម្រិតឥទ្ធិពល"},
+    "btn_bake_fx": {"en": "📌 Apply FX & Stack Another", "km": "📌 អនុវត្ត FX ហើយបន្ថែមទៀត"},
+    "fx_baked_msg": {"en": "FX applied! Pick another FX to stack.", "km": "បានអនុវត្ត FX! ជ្រើស FX ផ្សេងទៀតដើម្បីបន្ថែម។"},
+    "fit_mode_blur": {"en": "Blurred Photo Fill", "km": "ផ្ទៃក្រោយព្រាល"},
+    "fit_mode_solid": {"en": "Solid Color Fill", "km": "ពណ៌តែមួយ"},
+    "fit_mode_gradient": {"en": "Gradient Fill", "km": "ពណ៌ជម្រាល"},
+    "fit_padding": {"en": "Border Padding", "km": "គម្លាតគែម"},
+    "btn_apply_fit": {"en": "🔲 Apply Square Fit", "km": "🔲 ដាក់រូបឱ្យសម"},
+    "btn_fill_color": {"en": "🎨 Fill Color", "km": "🎨 ពណ៌ខាងក្នុង"},
+    "btn_outline_color": {"en": "🖊️ Outline Color", "km": "🖊️ ពណ៌គែម"},
+    "shapes_hint": {
+        "en": "Click a shape to add it, then drag it on the canvas. Add text on top from the Text tool.",
+        "km": "ចុចលើរាងដើម្បីបន្ថែម រួចអូសវានៅលើផ្ទាំង។ បន្ថែមអក្សរពីឧបករណ៍អក្សរ។",
+    },
+
     # === Auto-Updater & Hardware Profiles ===
     "btn_check_update": {
         "en": "🔄 Updates",

@@ -1,4 +1,4 @@
-# -*- mode: python ; coding: utf-8 -*-
+﻿# -*- mode: python ; coding: utf-8 -*-
 
 from PyInstaller.utils.hooks import collect_data_files, collect_submodules
 
@@ -11,6 +11,7 @@ added_files = [
     ('rz_creative_suite/assets/stickers/*', 'rz_creative_suite/assets/stickers'),
     ('rz_creative_suite/assets/branding/*', 'rz_creative_suite/assets/branding'),
     ('rz_creative_suite/assets/templates/*', 'rz_creative_suite/assets/templates'),
+    ('rz_creative_suite/assets/fonts/*', 'rz_creative_suite/assets/fonts'),
 ]
 
 hidden_imports = [
@@ -37,6 +38,7 @@ hidden_imports = [
     'rz_creative_suite.shared.updater',
     'rz_creative_suite.shared.offline_engines',
     'rz_creative_suite.shared.enhance_worker',
+    'rz_creative_suite.modules.picsart_editor.fx_engine',
 ]
 
 a = Analysis(
