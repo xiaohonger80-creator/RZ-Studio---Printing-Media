@@ -6,9 +6,12 @@ __pycache__/
 # PyInstaller builds and dist
 build/
 dist/
+dist_installer/
 *.exe
 *.zip
 *.log
+*.apk
+Extract All
 
 # Large local AI models (downloaded on demand or pre-bundled)
 assets/models/*.onnx
