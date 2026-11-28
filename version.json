@@ -1,0 +1,15 @@
+{
+  "version": "2.1.0",
+  "app_name": "RZ Creative & Media Studio",
+  "release_date": "2026-11-28",
+  "changelog": [
+    "Added 100% Offline Prepress Suite (A4/A3/A3+ Smart N-Up Imposition with 3mm Bleed & Crop Marks)",
+    "Added Bulk ID Badge, Student Card & Certificate mail-merge from Excel/CSV",
+    "Added Offline QR Code (KHQR/WiFi) & Code128 Barcode Studio",
+    "Added Prepress Quality DPI Checker, Auto White Balance & CMYK PDF Export",
+    "Added In-App One-Click Auto-Updater with direct GitHub release link",
+    "Automatic Low-Spec PC hardware detection & speed optimization"
+  ],
+  "github_repo": "https://github.com/xiaohonger80-creator/RZ-Studio---Printing-Media",
+  "download_url": "https://github.com/xiaohonger80-creator/RZ-Studio---Printing-Media/releases/latest"
+}

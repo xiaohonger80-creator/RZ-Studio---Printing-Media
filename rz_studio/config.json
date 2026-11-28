@@ -1,0 +1,20 @@
+{
+    "active_ai_provider": "local",
+    "local_ai_model": "smart_ensemble",
+    "hair_matting_enabled": true,
+    "shirt_protect_enabled": true,
+    "online_fallback_to_local": true,
+    "gemini_api_key": "",
+    "remove_bg_api_key": "",
+    "photoroom_api_key": "",
+    "clipdrop_api_key": "",
+    "withoutbg_api_key": "",
+    "huggingface_api_key": "",
+    "huggingface_model": "briaai/RMBG-1.4",
+    "custom_api_endpoint": "",
+    "custom_api_key": "",
+    "default_dpi": 300,
+    "cut_lines_enabled": true,
+    "white_border_enabled": true,
+    "performance_mode": "auto"
+}

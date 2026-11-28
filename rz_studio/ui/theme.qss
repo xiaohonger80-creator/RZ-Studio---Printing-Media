@@ -1,0 +1,461 @@
+/* ==========================================================================
+   RZ Studio Dark Theme QSS — Pro Studio & Print Edition
+   Typography: Kantumruy Pro (Bold Italic) + Poppins
+   Responsive, Modern, Ergonomic Interface for All Screen Sizes
+   ========================================================================== */
+
+* {
+    font-family: "Kantumruy Pro", "Poppins", "Segoe UI", "Segoe UI Emoji", "Segoe UI Symbol", sans-serif;
+    font-size: 11.5px;
+    font-weight: 700;
+    font-style: italic;
+    color: #F3F4F6;
+    outline: none;
+}
+
+/* Main Window & Base Surfaces */
+QMainWindow, QDialog {
+    background-color: #121417;
+}
+
+QWidget#CentralWidget {
+    background-color: #121417;
+}
+
+/* QSplitter styling between Canvas & Inspector */
+QSplitter::handle:horizontal {
+    background-color: #1F242C;
+    width: 3px;
+}
+
+QSplitter::handle:horizontal:hover {
+    background-color: #3B82F6;
+}
+
+/* ToolBar Styling (Compact 44px top action bar) */
+QToolBar {
+    background-color: #1A1D23;
+    border-bottom: 1px solid #282E39;
+    spacing: 6px;
+    padding: 4px 10px;
+}
+
+QToolBar QToolButton {
+    background-color: #242932;
+    color: #F3F4F6;
+    border: 1px solid #2F3642;
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-weight: 700;
+    font-style: italic;
+}
+
+QToolBar QToolButton:hover {
+    background-color: #2F3643;
+    border-color: #3B82F6;
+}
+
+QToolBar QToolButton:pressed {
+    background-color: #1B1F26;
+}
+
+QToolBar QToolButton:checked {
+    background-color: #3B82F6;
+    color: #FFFFFF;
+    border-color: #2563EB;
+}
+
+/* Status Bar */
+QStatusBar {
+    background-color: #181B20;
+    border-top: 1px solid #282E39;
+    color: #9CA3AF;
+    font-size: 11px;
+    padding: 3px 10px;
+}
+
+QStatusBar QLabel {
+    color: #9CA3AF;
+    font-size: 11px;
+}
+
+/* Inspector Container */
+QFrame#InspectorContainer {
+    background-color: #1A1D23;
+    border-left: 1px solid #282E39;
+}
+
+/* QTabWidget Styling for Inspector Sections */
+QTabWidget::pane {
+    border: none;
+    background-color: transparent;
+}
+
+QTabBar::tab {
+    background-color: #20242C;
+    color: #9CA3AF;
+    border: 1px solid #282E39;
+    border-bottom: none;
+    border-top-left-radius: 6px;
+    border-top-right-radius: 6px;
+    padding: 7px 12px;
+    margin-right: 3px;
+    font-family: "Kantumruy Pro", "Poppins", "Segoe UI", "Segoe UI Emoji", "Segoe UI Symbol", sans-serif;
+    font-weight: bold;
+    font-style: italic;
+    font-size: 11px;
+}
+
+QTabBar::tab:selected {
+    background-color: #282E39;
+    color: #60A5FA;
+    border-color: #3B82F6;
+    border-bottom: 2px solid #3B82F6;
+}
+
+QTabBar::tab:hover:!selected {
+    background-color: #262B34;
+    color: #E5E7EB;
+}
+
+/* Scroll Area */
+QScrollArea {
+    background-color: transparent;
+    border: none;
+}
+
+QScrollArea > QWidget > QWidget {
+    background-color: transparent;
+}
+
+/* Group Boxes / Accordion Sections */
+QGroupBox {
+    background-color: #22262E;
+    border: 1px solid #2D333F;
+    border-radius: 8px;
+    margin-top: 12px;
+    padding: 10px 8px 8px 8px;
+}
+
+QGroupBox::title {
+    subcontrol-origin: margin;
+    subcontrol-position: top left;
+    padding: 0 6px;
+    color: #60A5FA;
+    font-family: "Kantumruy Pro", "Poppins", "Segoe UI", "Segoe UI Emoji", "Segoe UI Symbol", sans-serif;
+    font-weight: bold;
+    font-style: italic;
+    font-size: 12px;
+}
+
+/* Push Buttons */
+QPushButton {
+    background-color: #282D36;
+    color: #F3F4F6;
+    border: 1px solid #363D4A;
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-weight: 700;
+    font-style: italic;
+    min-height: 20px;
+}
+
+QPushButton:hover {
+    background-color: #323844;
+    border-color: #3B82F6;
+}
+
+QPushButton:pressed {
+    background-color: #1C2027;
+}
+
+QPushButton:disabled {
+    background-color: #1E2229;
+    color: #6B7280;
+    border-color: #262B34;
+}
+
+/* Primary Action Buttons */
+QPushButton#PrimaryCTA {
+    background-color: #3B82F6;
+    color: #FFFFFF;
+    border: 1px solid #2563EB;
+    font-family: "Kantumruy Pro", "Poppins", "Segoe UI", "Segoe UI Emoji", "Segoe UI Symbol", sans-serif;
+    font-size: 13px;
+    font-weight: bold;
+    font-style: italic;
+    padding: 10px 14px;
+    border-radius: 7px;
+}
+
+QPushButton#PrimaryCTA:hover {
+    background-color: #2563EB;
+    border-color: #1D4ED8;
+}
+
+QPushButton#PrimaryCTA:pressed {
+    background-color: #1D4ED8;
+}
+
+/* Success CTA (Direct Print / Export) */
+QPushButton#SuccessCTA {
+    background-color: #10B981;
+    color: #FFFFFF;
+    border: 1px solid #059669;
+    font-family: "Kantumruy Pro", "Poppins", "Segoe UI", "Segoe UI Emoji", "Segoe UI Symbol", sans-serif;
+    font-weight: bold;
+    font-style: italic;
+    padding: 8px 14px;
+    border-radius: 6px;
+}
+
+QPushButton#SuccessCTA:hover {
+    background-color: #059669;
+}
+
+QPushButton#SecondaryCTA {
+    background-color: #262B34;
+    color: #E5E7EB;
+    border: 1px solid #353C49;
+    font-weight: 700;
+    font-style: italic;
+    font-size: 11px;
+    padding: 5px 8px;
+    border-radius: 5px;
+}
+
+QPushButton#SecondaryCTA:hover {
+    background-color: #333A47;
+    border-color: #4B5563;
+}
+
+QPushButton#DangerCTA {
+    background-color: #DC2626;
+    color: #FFFFFF;
+    border: 1px solid #B91C1C;
+    font-family: "Kantumruy Pro", "Poppins", "Segoe UI", "Segoe UI Emoji", "Segoe UI Symbol", sans-serif;
+    font-weight: bold;
+    padding: 7px 12px;
+    border-radius: 6px;
+}
+
+QPushButton#DangerCTA:hover {
+    background-color: #B91C1C;
+}
+
+/* Radio Buttons */
+QRadioButton {
+    spacing: 5px;
+    color: #F3F4F6;
+    font-size: 11px;
+}
+
+QRadioButton::indicator {
+    width: 15px;
+    height: 15px;
+    border-radius: 7px;
+    border: 2px solid #4B5563;
+    background-color: #1A1D23;
+}
+
+QRadioButton::indicator:hover {
+    border-color: #3B82F6;
+}
+
+QRadioButton::indicator:checked {
+    background-color: #3B82F6;
+    border-color: #3B82F6;
+}
+
+/* Check Boxes */
+QCheckBox {
+    spacing: 6px;
+    color: #F3F4F6;
+    font-size: 11px;
+}
+
+QCheckBox::indicator {
+    width: 15px;
+    height: 15px;
+    border-radius: 3px;
+    border: 1px solid #4B5563;
+    background-color: #1A1D23;
+}
+
+QCheckBox::indicator:hover {
+    border-color: #3B82F6;
+}
+
+QCheckBox::indicator:checked {
+    background-color: #3B82F6;
+    border-color: #3B82F6;
+}
+
+/* Sliders */
+QSlider::groove:horizontal {
+    height: 5px;
+    background: #181B20;
+    border-radius: 2px;
+    border: 1px solid #2B313C;
+}
+
+QSlider::sub-page:horizontal {
+    background: #3B82F6;
+    border-radius: 2px;
+}
+
+QSlider::handle:horizontal {
+    background: #FFFFFF;
+    border: 1px solid #9CA3AF;
+    width: 14px;
+    margin-top: -5px;
+    margin-bottom: -5px;
+    border-radius: 7px;
+}
+
+QSlider::handle:horizontal:hover {
+    background: #60A5FA;
+    border-color: #3B82F6;
+}
+
+/* Combo Box */
+QComboBox {
+    background-color: #242932;
+    border: 1px solid #2F3642;
+    border-radius: 6px;
+    padding: 5px 8px;
+    color: #F3F4F6;
+    font-size: 11px;
+}
+
+QComboBox:hover {
+    border-color: #3B82F6;
+}
+
+QComboBox::drop-down {
+    subcontrol-origin: padding;
+    subcontrol-position: top right;
+    width: 18px;
+    border-left: 1px solid #2F3642;
+}
+
+QComboBox QAbstractItemView {
+    background-color: #1A1D23;
+    border: 1px solid #2F3642;
+    selection-background-color: #3B82F6;
+    selection-color: #FFFFFF;
+    color: #F3F4F6;
+}
+
+/* Progress Bar */
+QProgressBar {
+    border: 1px solid #2B313C;
+    border-radius: 5px;
+    text-align: center;
+    background-color: #181B20;
+    color: #F3F4F6;
+    font-weight: bold;
+    height: 16px;
+    font-size: 10px;
+}
+
+QProgressBar::chunk {
+    background-color: #3B82F6;
+    border-radius: 4px;
+}
+
+/* ScrollBars */
+QScrollBar:vertical {
+    background: #1A1D23;
+    width: 8px;
+    margin: 0px;
+}
+
+QScrollBar::handle:vertical {
+    background: #374151;
+    min-height: 20px;
+    border-radius: 4px;
+}
+
+QScrollBar::handle:vertical:hover {
+    background: #4B5563;
+}
+
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+    height: 0px;
+}
+
+/* Labels */
+QLabel {
+    color: #F3F4F6;
+}
+
+QLabel#SubText {
+    color: #9CA3AF;
+    font-size: 10px;
+}
+
+QLabel#SectionHeader {
+    color: #60A5FA;
+    font-family: "Kantumruy Pro", "Poppins", "Segoe UI", "Segoe UI Emoji", "Segoe UI Symbol", sans-serif;
+    font-weight: bold;
+    font-style: italic;
+    font-size: 12px;
+}
+
+/* High-Visibility Language Switcher Buttons */
+QPushButton#BtnTbLang {
+    background-color: #2563EB;
+    color: #FFFFFF;
+    border: 1px solid #3B82F6;
+    border-radius: 6px;
+    padding: 5px 12px;
+    font-weight: 600;
+    font-size: 11px;
+}
+QPushButton#BtnTbLang:hover {
+    background-color: #1D4ED8;
+    border-color: #60A5FA;
+}
+QPushButton#BtnTbLang:pressed {
+    background-color: #1E40AF;
+}
+
+QPushButton#BtnInspectorLang {
+    background-color: #1E293B;
+    color: #93C5FD;
+    border: 1px solid #3B82F6;
+    border-radius: 6px;
+    padding: 3px 10px;
+    font-weight: 600;
+    font-size: 11px;
+}
+QPushButton#BtnInspectorLang:hover {
+    background-color: #2563EB;
+    color: #FFFFFF;
+    border-color: #60A5FA;
+}
+QPushButton#BtnInspectorLang:pressed {
+    background-color: #1D4ED8;
+}
+
+/* Status Bar Adaptive Performance Mode Pill */
+QPushButton#BtnPerfMode {
+    background-color: #162333;
+    color: #38BDF8;
+    border: 1px solid #2563EB;
+    border-radius: 10px;
+    padding: 1px 10px;
+    font-size: 10.5px;
+    font-weight: 700;
+    font-style: italic;
+    min-height: 16px;
+}
+QPushButton#BtnPerfMode:hover {
+    background-color: #1E3A5F;
+    color: #FFFFFF;
+    border-color: #60A5FA;
+}
+QPushButton#BtnPerfMode:pressed {
+    background-color: #172554;
+}

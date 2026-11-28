@@ -1,0 +1,24 @@
+# Python cache and bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+
+# PyInstaller builds and dist
+build/
+dist/
+*.exe
+*.zip
+*.log
+
+# Large local AI models (downloaded on demand or pre-bundled)
+assets/models/*.onnx
+rz_creative_suite/assets/models/*.onnx
+rz_studio/assets/models/*.onnx
+
+# Local temporary and user downloads
+downloads/
+rz_creative_suite/downloads/
+
+# IDE files
+.vscode/
+.idea/

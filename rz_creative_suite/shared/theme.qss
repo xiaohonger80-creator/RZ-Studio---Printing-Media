@@ -1,0 +1,278 @@
+/*
+   RZ Creative & Media Studio — Vibrant Dark-Slate & Neon-Gradient Theme
+   Typography: Noto Sans Khmer / Khmer OS Siemreap / Segoe UI / sans-serif
+*/
+
+* {
+    font-family: "Segoe UI", "Noto Sans Khmer", "Khmer OS Siemreap", "Arial", sans-serif;
+    font-size: 13px;
+    color: #F1F5F9;
+    outline: none;
+}
+
+QMainWindow, QDialog, QWidget#central_widget {
+    background-color: #0F172A;
+}
+
+/* === Top Navigation Bar === */
+QFrame#top_nav_bar {
+    background-color: #1E293B;
+    border-bottom: 2px solid #334155;
+    padding: 4px 12px;
+}
+
+QLabel#brand_title {
+    font-size: 17px;
+    font-weight: 800;
+    color: #38BDF8;
+    letter-spacing: 0.5px;
+}
+
+QLabel#brand_subtitle {
+    font-size: 11px;
+    color: #94A3B8;
+}
+
+/* Nav Module Tabs */
+QPushButton.nav_tab_btn {
+    background-color: transparent;
+    color: #94A3B8;
+    border: none;
+    border-bottom: 3px solid transparent;
+    font-weight: 600;
+    font-size: 14px;
+    padding: 8px 16px;
+    border-radius: 4px;
+}
+
+QPushButton.nav_tab_btn:hover {
+    color: #F8FAFC;
+    background-color: #334155;
+}
+
+QPushButton.nav_tab_btn[active="true"] {
+    color: #38BDF8;
+    background-color: #1E293B;
+    border-bottom: 3px solid #38BDF8;
+}
+
+/* Telemetry & Spec Buttons */
+QPushButton#spec_toggle_btn {
+    background-color: #334155;
+    color: #F8FAFC;
+    border: 1px solid #475569;
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-weight: 600;
+}
+
+QPushButton#spec_toggle_btn:hover {
+    background-color: #475569;
+}
+
+QPushButton#lang_toggle_btn {
+    background-color: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #8B5CF6, stop:1 #EC4899);
+    color: #FFFFFF;
+    font-weight: bold;
+    border: none;
+    border-radius: 6px;
+    padding: 4px 12px;
+}
+
+QPushButton#lang_toggle_btn:hover {
+    background-color: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #9333EA, stop:1 #F43F5E);
+}
+
+/* === Context Panels & Cards === */
+QFrame.card_panel {
+    background-color: #1E293B;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 10px;
+}
+
+QScrollArea {
+    background-color: transparent;
+    border: none;
+}
+
+/* === Primary Neon & Action Buttons === */
+QPushButton.primary_btn {
+    background-color: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #06B6D4, stop:1 #3B82F6);
+    color: #FFFFFF;
+    font-weight: 700;
+    font-size: 13px;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 16px;
+}
+
+QPushButton.primary_btn:hover {
+    background-color: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #0891B2, stop:1 #2563EB);
+}
+
+QPushButton.primary_btn:pressed {
+    background-color: #1D4ED8;
+}
+
+QPushButton.accent_btn {
+    background-color: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #8B5CF6, stop:1 #D946EF);
+    color: #FFFFFF;
+    font-weight: 700;
+    font-size: 13px;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 16px;
+}
+
+QPushButton.accent_btn:hover {
+    background-color: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #7C3AED, stop:1 #C026D3);
+}
+
+QPushButton.secondary_btn {
+    background-color: #334155;
+    color: #F8FAFC;
+    border: 1px solid #475569;
+    border-radius: 6px;
+    padding: 7px 14px;
+    font-weight: 600;
+}
+
+QPushButton.secondary_btn:hover {
+    background-color: #475569;
+    border-color: #64748B;
+}
+
+QPushButton.danger_btn {
+    background-color: #DC2626;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-weight: 600;
+}
+
+QPushButton.danger_btn:hover {
+    background-color: #B91C1C;
+}
+
+/* === Sliders === */
+QSlider::groove:horizontal {
+    border: none;
+    height: 6px;
+    background: #334155;
+    border-radius: 3px;
+}
+
+QSlider::sub-page:horizontal {
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #06B6D4, stop:1 #3B82F6);
+    border-radius: 3px;
+}
+
+QSlider::handle:horizontal {
+    background: #FFFFFF;
+    border: 2px solid #38BDF8;
+    width: 14px;
+    height: 14px;
+    margin: -4px 0;
+    border-radius: 7px;
+}
+
+QSlider::handle:horizontal:hover {
+    background: #38BDF8;
+}
+
+/* === Inputs & Selects === */
+QLineEdit, QComboBox, QSpinBox {
+    background-color: #0F172A;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    padding: 6px 10px;
+    color: #F8FAFC;
+}
+
+QLineEdit:focus, QComboBox:focus, QSpinBox:focus {
+    border: 1px solid #38BDF8;
+}
+
+QComboBox::drop-down {
+    subcontrol-origin: padding;
+    subcontrol-position: top right;
+    width: 20px;
+    border-left: 1px solid #334155;
+}
+
+QComboBox QAbstractItemView {
+    background-color: #1E293B;
+    border: 1px solid #334155;
+    color: #F8FAFC;
+    selection-background-color: #38BDF8;
+    selection-color: #0F172A;
+}
+
+/* === Tables === */
+QTableWidget {
+    background-color: #0F172A;
+    border: 1px solid #334155;
+    gridline-color: #1E293B;
+    border-radius: 6px;
+    selection-background-color: #1E293B;
+}
+
+QHeaderView::section {
+    background-color: #1E293B;
+    color: #94A3B8;
+    font-weight: 700;
+    border: none;
+    border-bottom: 2px solid #334155;
+    padding: 6px 8px;
+}
+
+/* === Progress Bar === */
+QProgressBar {
+    background-color: #0F172A;
+    border: 1px solid #334155;
+    border-radius: 5px;
+    text-align: center;
+    color: #FFFFFF;
+    font-weight: bold;
+}
+
+QProgressBar::chunk {
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #10B981, stop:1 #06B6D4);
+    border-radius: 4px;
+}
+
+/* === Bottom Telemetry Status Bar === */
+QFrame#bottom_status_bar {
+    background-color: #0F172A;
+    border-top: 1px solid #1E293B;
+    padding: 2px 10px;
+}
+
+QLabel#telemetry_label {
+    font-size: 11px;
+    color: #94A3B8;
+}
+
+/* Scrollbars */
+QScrollBar:vertical {
+    border: none;
+    background: #0F172A;
+    width: 8px;
+    margin: 0px;
+}
+
+QScrollBar::handle:vertical {
+    background: #334155;
+    min-height: 20px;
+    border-radius: 4px;
+}
+
+QScrollBar::handle:vertical:hover {
+    background: #475569;
+}
+
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+    height: 0px;
+}
